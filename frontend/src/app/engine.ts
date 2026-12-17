@@ -2,7 +2,7 @@ import { EdgeId, NodeId } from './architecture';
 import { Scenario, Step, Tone } from './scenarios';
 
 const TRAVEL_MS = 800;
-const HOLD_MS = 650;
+const HOLD_MS = 1200; // long enough to read the service panel
 
 export interface LoggedEvent {
   at: number;

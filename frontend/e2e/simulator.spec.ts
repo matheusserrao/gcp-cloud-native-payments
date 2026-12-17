@@ -23,7 +23,7 @@ for (const [name, outcome, last] of [
   test(`${name} runs to its outcome`, async ({ page }, info) => {
     await page.getByRole('radio', { name }).check({ force: true });
     await page.getByRole('button', { name: 'Run', exact: true }).click();
-    await expect(page.getByRole('heading', { name: outcome })).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByRole('heading', { name: outcome })).toBeVisible({ timeout: 40_000 });
     await expect(page.getByRole('log').locator('li').last()).toContainText(last);
     await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
     const gif = page.getByAltText('Reaction GIF');
@@ -48,6 +48,20 @@ test('pause freezes, resume continues, switching scenario resets', async ({ page
   await page.getByRole('radio', { name: 'Failure' }).check({ force: true });
   await expect(events).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Run', exact: true })).toBeVisible();
+});
+
+test('panel follows the active service until the visitor picks one', async ({ page }) => {
+  const panel = page.locator('.panel');
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  for (const name of ['Payment API Cloud Run', 'Payments Firestore', 'Events Pub/Sub']) {
+    await expect(panel.getByRole('heading', { name })).toBeVisible();
+  }
+  await expect(panel.getByRole('button', { name: 'Close' })).toHaveCount(0);
+  await page.locator('[data-node=dlq]').click();
+  await page.waitForTimeout(2500);
+  await expect(panel.getByRole('heading', { name: 'Dead letters' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await expect(panel.getByRole('heading', { name: 'Dead letters' })).toHaveCount(0);
 });
 
 test('works with the keyboard alone', async ({ page }) => {
@@ -77,7 +91,7 @@ test('fits a phone', async ({ page }, info) => {
   await expect(page.locator('.dot')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await expect(page.getByRole('log').locator('li time')).toHaveCount(3);
-  await expect(page.getByAltText('Reaction GIF')).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByAltText('Reaction GIF')).toBeVisible({ timeout: 40_000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await page.screenshot({ path: info.outputPath('phone.png'), fullPage: true });
 });

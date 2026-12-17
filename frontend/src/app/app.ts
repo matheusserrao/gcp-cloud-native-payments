@@ -39,6 +39,12 @@ export class App {
   private readonly log = viewChild<ElementRef<HTMLElement>>('log');
 
   protected readonly frame = computed(() => frameAt(this.scenario(), this.elapsed()));
+  /** Service shown in the panel: the one the visitor picked, otherwise the one that acted last. */
+  protected readonly shown = computed(() => {
+    if (this.selected() || this.frame().done) return this.selected();
+    const last = this.frame().events.at(-1);
+    return last ? NODES.find((n) => n.id === last.node)! : null;
+  });
   protected readonly layout = computed(() => (this.narrow() ? NARROW : WIDE));
   protected readonly edges = computed(() => {
     const active = this.frame().message;
@@ -82,7 +88,10 @@ export class App {
       return;
     }
     if (this.frame().done) this.elapsed.set(0);
-    if (this.elapsed() === 0) this.prepareReaction();
+    if (this.elapsed() === 0) {
+      this.selected.set(null);
+      this.prepareReaction();
+    }
     this.playing.set(true);
     let last = performance.now();
     const tick = (now: number) => {

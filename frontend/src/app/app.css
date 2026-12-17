@@ -55,6 +55,8 @@ button:disabled { color: var(--muted); border-color: var(--line); cursor: defaul
 .log li[data-tone='ok'] span, .log li[data-tone='warn'] span, .log li[data-tone='bad'] span { color: var(--tone); }
 .log .empty { color: var(--muted); }
 .outcome { color: var(--tone); }
+.panel { min-height: 232px; } /* fits the longest service, so nothing below moves */
+.hint { margin-top: 12px; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 12px 0; }
 dt { color: var(--muted); }
 dd { margin: 0; }

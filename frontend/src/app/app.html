@@ -93,8 +93,8 @@
       </ol>
     </section>
 
-    <section aria-live="polite">
-      @if (selected(); as node) {
+    <section class="panel" [attr.aria-live]="selected() || frame().done ? 'polite' : 'off'">
+      @if (shown(); as node) {
         <h2>
           {{ node.name }} <span class="muted">{{ node.service }}</span>
         </h2>
@@ -107,10 +107,13 @@
             <dd>{{ node.azure }}</dd>
           </dl>
         }
-        <button type="button" (click)="selected.set(null)">Close</button>
+        @if (selected()) {
+          <button type="button" (click)="selected.set(null)">Close</button>
+        }
       } @else if (frame().done) {
         <h2 class="outcome" [attr.data-tone]="scenario().outcome.tone">{{ scenario().outcome.title }}</h2>
         <p>{{ scenario().outcome.why }}</p>
+        <p class="muted hint">Select any service in the diagram to read about it.</p>
         @if (narrow()) {
           <ng-container [ngTemplateOutlet]="reactionGif" />
         }
