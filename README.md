@@ -72,8 +72,9 @@ This creates billable resources. Services scale to zero with one instance at mos
 2. Review and apply:
    ```bash
    cd infrastructure
+   cp terraform.tfvars.example terraform.tfvars   # set your project and email; Git ignores it
    terraform init
-   terraform plan -var project_id=YOUR_PROJECT -out demo.tfplan
+   terraform plan -out demo.tfplan
    terraform apply demo.tfplan
    ```
 3. In GitHub, create the `gcp-demo` environment and add the values from `terraform output github_variables` as repository variables.
@@ -85,7 +86,12 @@ This creates billable resources. Services scale to zero with one instance at mos
 
 Terraform owns the configuration and the workflow owns the image, so neither undoes the other. Terraform state stays on your machine and is ignored by Git.
 
-**Clean up:** `terraform destroy -var project_id=YOUR_PROJECT`. The Firestore database is kept on purpose; delete it separately.
+**Clean up:** `terraform destroy`. The Firestore database is kept on purpose; delete it separately.
+
+## Monitoring
+
+- A dashboard shows requests, latency, the oldest waiting event and dead letters.
+- One dead letter triggers an email, because it means a payment is stuck in `PENDING`.
 
 ## Security
 

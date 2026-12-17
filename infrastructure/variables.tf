@@ -20,3 +20,8 @@ variable "github_owner_id" {
   type        = string
   default     = "12735151"
 }
+
+variable "alert_email" {
+  description = "Receives alerts. Set it in terraform.tfvars, which Git ignores."
+  type        = string
+}
