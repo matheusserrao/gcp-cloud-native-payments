@@ -1,0 +1,34 @@
+app:
+  role: ${APP_ROLE:api}            # api | worker
+  project-id: ${GCP_PROJECT_ID:demo-payment-lab}
+  topic: ${PUBSUB_TOPIC:payment-requested-v1}
+  firestore-emulator: ${FIRESTORE_EMULATOR_HOST:}
+  pubsub-emulator: ${PUBSUB_EMULATOR_HOST:}
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+spring:
+  application:
+    name: payment-${app.role}
+  jackson:
+    deserialization:
+      accept-float-as-int: false   # money is integer minor units
+  lifecycle:
+    timeout-per-shutdown-phase: 8s
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+logging:
+  structured:
+    format:
+      console: logstash
+    json:
+      rename:
+        level: severity            # field name Cloud Logging understands
+      exclude: level_value

@@ -1,0 +1,16 @@
+target/
+node_modules/
+dist/
+.angular/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!*.tfvars.example
+.env
+.DS_Store
+.idea/
+.vscode/
+test-results/
+playwright-report/
