@@ -2,6 +2,8 @@
 
 A small payment flow on Google Cloud that stays correct when requests repeat, messages arrive twice and workers fail. It processes synthetic data only and never moves money.
 
+**[Open the simulator](https://matheusserrao.github.io/gcp-cloud-native-payments/)**
+
 - **Simulator:** an Angular page that animates the flow in the browser. It calls no backend.
 - **Backend:** Java 21 and Spring Boot on Cloud Run, with Pub/Sub and Firestore.
 - **Infrastructure:** Terraform, least-privilege identities, and keyless deploys from GitHub Actions.
@@ -24,8 +26,8 @@ flowchart LR
 | Part | Status |
 |---|---|
 | Backend, local end-to-end flow, simulator | Tested locally |
-| Terraform | Validated, not applied |
-| GitHub Pages and Google Cloud deployment | Not done yet |
+| Google Cloud infrastructure | Created with Terraform |
+| Application on Cloud Run | Not deployed yet |
 
 ## Run it
 
