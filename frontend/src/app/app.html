@@ -4,7 +4,7 @@
 </header>
 
 <main>
-  <h1>Follow a payment through Google Cloud</h1>
+  <h1>Follow a payment through Google Cloud Platform</h1>
   <ul class="lead">
     <li>Pick what happens and press Run.</li>
     <li>This simulation runs in your browser: no real money, no cloud calls, and illustrative timing.</li>
@@ -28,39 +28,65 @@
     <p class="summary">{{ scenario().summary }}</p>
   </div>
 
-  <svg class="diagram" [attr.viewBox]="'0 0 ' + layout().width + ' ' + layout().height" role="group"
-    aria-label="Architecture diagram. Select a service to see what it does.">
-    @for (edge of edges(); track edge.id) {
-      <polyline [attr.points]="edge.points" [attr.data-tone]="edge.tone" class="edge" />
+  <div class="stage">
+    <svg
+      class="diagram"
+      [attr.viewBox]="'0 0 ' + layout().width + ' ' + layout().height"
+      role="group"
+      aria-label="Architecture diagram. Select a service to see what it does."
+    >
+      @for (edge of edges(); track edge.id) {
+        <polyline [attr.points]="edge.points" [attr.data-tone]="edge.tone" class="edge" />
+      }
+      @for (node of nodes; track node.id) {
+        @let at = layout().nodes[node.id];
+        @let active = frame().activeNode === node.id;
+        @let note = frame().notes[node.id];
+        <g
+          class="node"
+          role="button"
+          tabindex="0"
+          [class.active]="active"
+          [class.selected]="selected()?.id === node.id"
+          [attr.data-tone]="active ? frame().activeTone : null"
+          [attr.data-node]="node.id"
+          [attr.aria-pressed]="selected()?.id === node.id"
+          [attr.aria-label]="node.name + ', ' + node.service + (note ? ', ' + note : '')"
+          [attr.transform]="'translate(' + at[0] + ' ' + at[1] + ')'"
+          (click)="select(node.id)"
+          (keydown.enter)="select(node.id)"
+          (keydown.space)="select(node.id); $event.preventDefault()"
+        >
+          <rect
+            [attr.x]="-layout().nodeWidth / 2"
+            [attr.y]="-layout().nodeHeight / 2"
+            [attr.width]="layout().nodeWidth"
+            [attr.height]="layout().nodeHeight"
+            rx="8"
+          />
+          <text class="name" y="-12">{{ node.name }}</text>
+          <text class="service" y="7">{{ node.service }}</text>
+          <text class="service note" y="26">{{ note }}</text>
+        </g>
+      }
+      @if (dot(); as d) {
+        <circle class="dot" r="7" [attr.cx]="d.x" [attr.cy]="d.y" [attr.data-tone]="d.tone" />
+      }
+    </svg>
+    @if (!narrow()) {
+      <ng-container [ngTemplateOutlet]="reactionGif" />
     }
-    @for (node of nodes; track node.id) {
-      @let at = layout().nodes[node.id];
-      @let active = frame().activeNode === node.id;
-      @let note = frame().notes[node.id];
-      <g class="node" role="button" tabindex="0" [class.active]="active" [class.selected]="selected()?.id === node.id"
-        [attr.data-tone]="active ? frame().activeTone : null" [attr.data-node]="node.id"
-        [attr.aria-pressed]="selected()?.id === node.id"
-        [attr.aria-label]="node.name + ', ' + node.service + (note ? ', ' + note : '')"
-        [attr.transform]="'translate(' + at[0] + ' ' + at[1] + ')'"
-        (click)="select(node.id)" (keydown.enter)="select(node.id)" (keydown.space)="select(node.id); $event.preventDefault()">
-        <rect [attr.x]="-layout().nodeWidth / 2" [attr.y]="-layout().nodeHeight / 2" [attr.width]="layout().nodeWidth"
-          [attr.height]="layout().nodeHeight" rx="8" />
-        <text class="name" y="-12">{{ node.name }}</text>
-        <text class="service" y="7">{{ node.service }}</text>
-        <text class="service note" y="26">{{ note }}</text>
-      </g>
-    }
-    @if (dot(); as d) {
-      <circle class="dot" r="7" [attr.cx]="d.x" [attr.cy]="d.y" [attr.data-tone]="d.tone" />
-    }
-  </svg>
+  </div>
 
   <div class="details">
     <section aria-labelledby="events-title">
       <h2 id="events-title">Events</h2>
       <ol #log class="log" role="log" tabindex="0" aria-labelledby="events-title">
         @for (event of frame().events; track $index) {
-          <li [attr.data-tone]="event.tone"><time>{{ seconds(event.at) }}</time><span>{{ event.text }}</span></li>
+          <li [attr.data-tone]="event.tone">
+            <time>{{ seconds(event.at) }}</time
+            ><span>{{ event.text }}</span>
+          </li>
         } @empty {
           <li class="empty">Press Run to send a payment.</li>
         }
@@ -69,18 +95,25 @@
 
     <section aria-live="polite">
       @if (selected(); as node) {
-        <h2>{{ node.name }} <span class="muted">{{ node.service }}</span></h2>
+        <h2>
+          {{ node.name }} <span class="muted">{{ node.service }}</span>
+        </h2>
         <p>{{ node.role }}</p>
         @if (node.aws) {
           <dl>
-            <dt>On AWS</dt><dd>{{ node.aws }}</dd>
-            <dt>On Azure</dt><dd>{{ node.azure }}</dd>
+            <dt>On AWS</dt>
+            <dd>{{ node.aws }}</dd>
+            <dt>On Azure</dt>
+            <dd>{{ node.azure }}</dd>
           </dl>
         }
         <button type="button" (click)="selected.set(null)">Close</button>
       } @else if (frame().done) {
         <h2 class="outcome" [attr.data-tone]="scenario().outcome.tone">{{ scenario().outcome.title }}</h2>
         <p>{{ scenario().outcome.why }}</p>
+        @if (narrow()) {
+          <ng-container [ngTemplateOutlet]="reactionGif" />
+        }
       } @else {
         <h2>Services</h2>
         <p class="muted">Select a service in the diagram to see its job and its AWS and Azure equivalents.</p>
@@ -88,3 +121,12 @@
     </section>
   </div>
 </main>
+
+<ng-template #reactionGif>
+  @if (frame().done && reaction(); as url) {
+    <figure class="reaction">
+      <img [src]="url" alt="Reaction GIF" referrerpolicy="no-referrer" (error)="reaction.set(null)" />
+      <figcaption>via GIPHY</figcaption>
+    </figure>
+  }
+</ng-template>

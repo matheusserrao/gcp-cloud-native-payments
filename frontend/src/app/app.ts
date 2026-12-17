@@ -1,6 +1,8 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { EdgeId, NARROW, NODES, NodeId, NodeInfo, Point, WIDE, along } from './architecture';
 import { durationOf, frameAt } from './engine';
+import { pickReaction } from './reactions';
 import { SCENARIOS, Scenario } from './scenarios';
 
 function mediaQuery(query: string) {
@@ -14,6 +16,7 @@ function mediaQuery(query: string) {
 
 @Component({
   selector: 'app-root',
+  imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
   styleUrl: './app.css',
@@ -28,7 +31,10 @@ export class App {
   protected readonly playing = signal(false);
   protected readonly selected = signal<NodeInfo | null>(null);
 
-  private readonly narrow = mediaQuery('(max-width: 700px)');
+  /** Chosen on Run so it can load before the scenario ends. */
+  protected readonly reaction = signal<string | null>(null);
+
+  protected readonly narrow = mediaQuery('(max-width: 700px)');
   private readonly reducedMotion = mediaQuery('(prefers-reduced-motion: reduce)');
   private readonly log = viewChild<ElementRef<HTMLElement>>('log');
 
@@ -76,6 +82,7 @@ export class App {
       return;
     }
     if (this.frame().done) this.elapsed.set(0);
+    if (this.elapsed() === 0) this.prepareReaction();
     this.playing.set(true);
     let last = performance.now();
     const tick = (now: number) => {
@@ -101,6 +108,20 @@ export class App {
 
   protected seconds(ms: number) {
     return (ms / 1000).toFixed(1).padStart(4, '0') + 's';
+  }
+
+  private prepareReaction() {
+    if (this.reducedMotion()) {
+      this.reaction.set(null);
+      return;
+    }
+    const url = pickReaction(this.scenario().id, this.reaction());
+    this.reaction.set(url);
+    if (url) {
+      const image = new Image();
+      image.referrerPolicy = 'no-referrer';
+      image.src = url;
+    }
   }
 
   private stop() {

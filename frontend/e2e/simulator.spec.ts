@@ -3,10 +3,14 @@ import { expect, test } from '@playwright/test';
 test.beforeEach(async ({ page }) => {
   const external: string[] = [];
   page.on('request', (r) => {
-    if (new URL(r.url()).hostname !== 'localhost') external.push(r.url());
+    if (!['localhost', 'media.giphy.com'].includes(new URL(r.url()).hostname)) external.push(r.url());
   });
+  if (!process.env['REAL_GIFS']) {
+    const body = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160"><rect width="200" height="160" fill="#456"/></svg>';
+    await page.route('https://media.giphy.com/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body }));
+  }
   await page.goto('/');
-  // Every test also proves the simulator talks to nobody.
+  // Every test also proves the page only talks to GIPHY, for the closing reaction.
   (page as any).external = external;
 });
 test.afterEach(({ page }) => expect((page as any).external).toEqual([]));
@@ -22,7 +26,12 @@ for (const [name, outcome, last] of [
     await expect(page.getByRole('heading', { name: outcome })).toBeVisible({ timeout: 25_000 });
     await expect(page.getByRole('log').locator('li').last()).toContainText(last);
     await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
+    const gif = page.getByAltText('Reaction GIF');
+    await expect(gif).toBeVisible();
+    await expect.poll(() => gif.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
     await page.screenshot({ path: info.outputPath('done.png'), fullPage: true });
+    await page.getByRole('button', { name: 'Reset' }).click();
+    await expect(gif).toHaveCount(0);
   });
 }
 
@@ -56,6 +65,7 @@ test('works with the keyboard alone', async ({ page }) => {
 
 test('reduced motion keeps the steps and drops the travelling message', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  page.on('request', (r) => expect(r.url()).not.toContain('giphy'));
   await page.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(page.getByRole('log').locator('li time')).toHaveCount(2);
   await expect(page.locator('.dot')).toHaveCount(0);
@@ -67,5 +77,7 @@ test('fits a phone', async ({ page }, info) => {
   await expect(page.locator('.dot')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await expect(page.getByRole('log').locator('li time')).toHaveCount(3);
+  await expect(page.getByAltText('Reaction GIF')).toBeVisible({ timeout: 25_000 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await page.screenshot({ path: info.outputPath('phone.png'), fullPage: true });
 });

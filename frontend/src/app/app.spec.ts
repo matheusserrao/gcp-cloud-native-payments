@@ -1,5 +1,6 @@
 import { WIDE, NARROW, NODES, along } from './architecture';
 import { durationOf, frameAt } from './engine';
+import { pickReaction } from './reactions';
 import { SCENARIOS } from './scenarios';
 
 const byId = (id: string) => SCENARIOS.find((s) => s.id === id)!;
@@ -57,5 +58,19 @@ describe('layouts', () => {
     expect(along(corner, 0.25)).toEqual([5, 0]);
     expect(along(corner, 0.75)).toEqual([10, 5]);
     expect(along(corner, 1)).toEqual([10, 10]);
+  });
+});
+
+describe('reactions', () => {
+  it('exist for every scenario and never repeat back to back', () => {
+    for (const { id } of SCENARIOS) {
+      let previous: string | null = null;
+      for (let i = 0; i < 50; i++) {
+        const next = pickReaction(id, previous);
+        expect(next).toMatch(/^https:\/\/media\.giphy\.com\/media\/\w+\/200w\.webp$/);
+        expect(next).not.toBe(previous);
+        previous = next;
+      }
+    }
   });
 });

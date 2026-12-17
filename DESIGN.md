@@ -30,13 +30,14 @@ Only the message and the active service move. With reduced motion, steps appear 
 
 ## Constraints
 - State is always written in text, never colour alone. Full keyboard use. Touch targets of at least 44px.
-- Vertical diagram on phones. No external fonts, images or requests.
+- Vertical diagram on phones. No external fonts or requests, except the closing reaction GIF.
 - Never: Google logos, gradients, neon glow, invented metrics, dashboards, decorative cards, side navigation.
 - Simulated timing is always labelled as illustrative.
 
 ## Decisions log
 - 2026-12-17: "Technical dark" chosen over light diagram and blueprint. Palette, type and motion approved by the owner.
 - 2026-12-17: Live mode left out for now.
+- 2026-12-17: Owner added a random reaction GIF from GIPHY when a scenario ends. It is hidden with reduced motion.
 
 ## Open questions
 - None.
