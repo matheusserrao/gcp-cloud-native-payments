@@ -115,5 +115,3 @@ Comparable capabilities, not drop-in replacements.
 
 - [Asynchronous processing without an outbox](docs/adr/001-async-without-outbox.md)
 - [Cloud Run and Pub/Sub push](docs/adr/002-cloud-run-and-pubsub.md)
-
-Built with AI assistance (Claude Code).
