@@ -1,0 +1,71 @@
+import { expect, test } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  const external: string[] = [];
+  page.on('request', (r) => {
+    if (new URL(r.url()).hostname !== 'localhost') external.push(r.url());
+  });
+  await page.goto('/');
+  // Every test also proves the simulator talks to nobody.
+  (page as any).external = external;
+});
+test.afterEach(({ page }) => expect((page as any).external).toEqual([]));
+
+for (const [name, outcome, last] of [
+  ['Success', 'Payment succeeded', 'Worker moves the payment to SUCCEEDED'],
+  ['Duplicate', 'One payment, one result', 'nothing changes'],
+  ['Failure', 'payment still PENDING', 'dead-letter topic'],
+]) {
+  test(`${name} runs to its outcome`, async ({ page }, info) => {
+    await page.getByRole('radio', { name }).check({ force: true });
+    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    await expect(page.getByRole('heading', { name: outcome })).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByRole('log').locator('li').last()).toContainText(last);
+    await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
+    await page.screenshot({ path: info.outputPath('done.png'), fullPage: true });
+  });
+}
+
+test('pause freezes, resume continues, switching scenario resets', async ({ page }) => {
+  const events = page.getByRole('log').locator('li time');
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(events).toHaveCount(1);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  const count = await events.count();
+  await page.waitForTimeout(1800);
+  expect(await events.count()).toBe(count);
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await expect(events).toHaveCount(count + 1);
+  await page.getByRole('radio', { name: 'Failure' }).check({ force: true });
+  await expect(events).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Run', exact: true })).toBeVisible();
+});
+
+test('works with the keyboard alone', async ({ page }) => {
+  await page.getByRole('radio', { name: 'Success' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'Duplicate' })).toBeChecked();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeFocused();
+  await page.locator('[data-node=pubsub]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Events Pub/Sub' })).toBeVisible();
+  await expect(page.getByText('Service Bus')).toBeVisible();
+});
+
+test('reduced motion keeps the steps and drops the travelling message', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(page.getByRole('log').locator('li time')).toHaveCount(2);
+  await expect(page.locator('.dot')).toHaveCount(0);
+});
+
+test('fits a phone', async ({ page }, info) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(page.locator('.dot')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await expect(page.getByRole('log').locator('li time')).toHaveCount(3);
+  await page.screenshot({ path: info.outputPath('phone.png'), fullPage: true });
+});

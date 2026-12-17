@@ -1,0 +1,23 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b1220;
+  --surface: #131c2e;
+  --line: #2c3a54;
+  --control-line: #62769a;
+  --text: #e6edf7;
+  --muted: #9fb0ca;
+  --info: #6ca8ff;
+  --ok: #4ade9a;
+  --warn: #f5b84b;
+  --bad: #ff7a7a;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+[data-tone='info'] { --tone: var(--info); }
+[data-tone='ok'] { --tone: var(--ok); }
+[data-tone='warn'] { --tone: var(--warn); }
+[data-tone='bad'] { --tone: var(--bad); }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--sans); }
+:focus-visible { outline: 2px solid var(--info); outline-offset: 3px; }
