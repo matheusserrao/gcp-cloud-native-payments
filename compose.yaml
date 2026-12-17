@@ -1,0 +1,54 @@
+# Fully local: emulators only, fake project id, no Google credentials. Ports bind to loopback.
+name: payment-lab
+
+x-emulator: &emulator
+  image: gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:e2cd94932b8a7b9694b13be047dc85dbcba21ff5999bed023e937f36b601df2a
+
+x-app: &app
+  image: payment-lab:local
+  build: ./backend
+  mem_limit: 512m
+
+x-env: &env
+  GCP_PROJECT_ID: demo-payment-lab
+  FIRESTORE_EMULATOR_HOST: firestore:8080
+  PUBSUB_EMULATOR_HOST: pubsub:8085
+
+services:
+  firestore:
+    <<: *emulator
+    command: gcloud emulators firestore start --host-port=0.0.0.0:8080
+    healthcheck: &health
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/ >/dev/null"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+
+  pubsub:
+    <<: *emulator
+    command: gcloud beta emulators pubsub start --host-port=0.0.0.0:8085 --project=demo-payment-lab
+    ports: ["127.0.0.1:8085:8085"]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8085/ >/dev/null"]
+
+  init:
+    <<: *emulator
+    command: bash /init-pubsub.sh
+    volumes: ["./scripts/init-pubsub.sh:/init-pubsub.sh:ro"]
+    depends_on:
+      pubsub: {condition: service_healthy}
+
+  api:
+    <<: *app
+    environment: {<<: *env, APP_ROLE: api}
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      firestore: {condition: service_healthy}
+      init: {condition: service_completed_successfully}
+
+  worker:
+    <<: *app
+    environment: {<<: *env, APP_ROLE: worker}
+    depends_on:
+      firestore: {condition: service_healthy}
